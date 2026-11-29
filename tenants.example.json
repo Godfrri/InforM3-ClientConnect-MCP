@@ -1,11 +1,11 @@
 {
   "tenants": {
     "ACME-TST": {
-      "file": "C:\\Users\\you\\.m3-tenants\\acme-tst.ionapi",
+      "file": "C:/Users/you/.m3-tenants/acme-tst.ionapi",
       "customer": "Acme"
     },
     "ACME-PRD": {
-      "file": "C:\\Users\\you\\.m3-tenants\\acme-prd.ionapi",
+      "file": "C:/Users/you/.m3-tenants/acme-prd.ionapi",
       "customer": "Acme",
       "environment": "PRD"
     }

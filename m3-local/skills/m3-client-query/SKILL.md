@@ -9,12 +9,33 @@ Tools come from the `m3-local` MCP server: `list_tenants`, `check_tenant`, `m3_f
 They only read: data through `EXPORTMI`, and index definitions through `MRS001MI/LstLogicalFiles`. The server holds the credentials. Never try to open `.ionapi` files yourself.
 Everything here works with m3-local alone. Other M3 tools (such as an M3 source-code knowledge base like Ftd-Infor-Brain-Source) are optional extras.
 
+## 0. If the m3-local tools are missing
+
+If you can't see `list_tenants` and the other tools, the m3-local server isn't running. Don't switch to another M3 server, and don't read `.ionapi` files to call M3 another way. Instead, tell the user to:
+1. Run `node --version` in a terminal. It must be 18 or later; 20 or later (LTS) is recommended. If Node is missing, install it with `winget install OpenJS.NodeJS.LTS` or from https://nodejs.org, then open a new terminal.
+2. Restart Claude Code, or open `/mcp`, choose m3-local and pick Reconnect.
+3. If it still fails, run the server by hand to see the real error. The file is under `%USERPROFILE%\.claude\plugins\cache\inform3-clientconnect\m3-local\<version>\server\m3-local.mjs`, so run `node "<that path>"`. It should print `m3-local <version> ready` and wait; press Ctrl+C to stop it. If the file is missing, reinstall the plugin. If it keeps disappearing, antivirus may be removing it.
+
+A sign-in prompt for some other MCP server has nothing to do with m3-local. m3-local never needs a sign-in.
+
 ## 1. Pick the tenant
 
 1. Call `list_tenants`. Match the user's customer **and** environment (TST/TRN/DEV/PRD) to one alias.
 2. If nothing matches, or more than one does, ask the user which alias. Never guess. Never reuse a tenant from earlier work unless the user names it again.
 3. If the tenant shows a `problem` (file missing, not a Backend Service file), tell the user and stop.
 4. **Start every answer with `Tenant: <alias> (<ENV>)`.**
+
+### First run: no tenant registry yet
+
+If `list_tenants` says there's no tenant registry yet, offer to set it up with the user:
+1. Ask where their Backend Service `.ionapi` files are, one file per M3 environment. You may look for file names ending in `.ionapi` in the folders they point to, but never open, read or copy the files.
+2. Suggest an alias for each file in the form `CUSTOMER-ENV` (e.g. `ACME-TST`, `ACME-PRD`), plus a `customer` name. Let the user confirm or change them.
+3. Write the registry at the path the error message shows (normally `%USERPROFILE%\.m3-tenants\tenants.json`), using forward slashes in paths:
+   `{"tenants": {"ACME-TST": {"file": "C:/Users/you/keys/acme-tst.ionapi", "customer": "Acme"}}}`
+   `file` may also be relative to the registry's folder, or start with `~` or `%USERPROFILE%`.
+4. Call `list_tenants` again and report any tenant with a `problem`.
+
+If a call fails with a network message (can't reach the host, SSL interception, proxy), pass on the hint in the error. These are machine or network settings, not M3 errors.
 
 ## 2. Production tenants
 
