@@ -1,0 +1,131 @@
+---
+name: m3-client-query
+description: Query a customer's Infor M3 data through the local m3-local MCP server (EXPORTMI/Select, read-only) using the user's own .ionapi tenant files. Use when the user asks to look up, find, count or check data in a specific customer's M3 environment (e.g. "on ACME TST, which items have no planner?", "how many open orders does ACME PRD have?"), or asks which M3 tenants are available locally.
+---
+
+# M3 client query (local, EXPORTMI)
+
+Tools come from the `m3-local` MCP server: `list_tenants`, `check_tenant`, `m3_fields`, `m3_indexes`, `m3_select`.
+They only read: data through `EXPORTMI`, and index definitions through `MRS001MI/LstLogicalFiles`. The server holds the credentials. Never try to open `.ionapi` files yourself.
+Everything here works with m3-local alone. Other M3 tools (such as an M3 source-code knowledge base like Ftd-Infor-Brain-Source) are optional extras.
+
+## 1. Pick the tenant
+
+1. Call `list_tenants`. Match the user's customer **and** environment (TST/TRN/DEV/PRD) to one alias.
+2. If nothing matches, or more than one does, ask the user which alias. Never guess. Never reuse a tenant from earlier work unless the user names it again.
+3. If the tenant shows a `problem` (file missing, not a Backend Service file), tell the user and stop.
+4. **Start every answer with `Tenant: <alias> (<ENV>)`.**
+
+## 2. Production tenants
+
+`isProduction: true` covers PRD and UNKNOWN. Before the first call to a production tenant in a conversation, ask the user plainly: "This is production (<alias>). OK to run read-only queries on it?" Only after they say yes, pass `confirm_production: true`, and keep passing it for that tenant for the rest of the conversation. On production, keep `max_records` small and filter on key fields.
+
+## 3. Find the table and fields
+
+- Know the table? Run `m3_fields(tenant, table)` to get exact field names (6 chars: 2-char prefix + 4-char name, e.g. `MMITNO`).
+- Need an index? Run `m3_indexes(tenant, table)`. It lists every index (e.g. `MITTRA00`) with its key fields in order. See the index suffix rules in section 4.
+- Not sure which table holds the data? Start from the common tables in section 7 and confirm with `m3_fields`. If the Ftd-Infor-Brain-Source tools are available (`m3_table_impact`, `m3_search_source`, `m3_program_info`), use them to find the table.
+- Asked *why* M3 behaved a certain way? m3-local shows what the data says, not what the code does. Without a source tool such as Ftd-Infor-Brain-Source, give the data-based explanation and say it hasn't been checked against M3 source.
+- Company: EXPORTMI uses the API session's company, **not** the where clause. To query another company, pass `company` (CONO) and, if needed, `division`. `check_tenant` shows the session's default company (`company`); the default division isn't readable through EXPORTMI.
+
+## 4. Write the query (EXPORTMI rules)
+
+`FIELD1, FIELD2 from TABLE where FIELD = 'value' and FIELD2 > 10`
+
+- No `SELECT` keyword. The query starts with the field list.
+- `from` and `where` must be **lowercase**. (An uppercase `WHERE` is ignored by M3 and returns the whole table, so the server rejects it.)
+- One table per query. No joins, `group by`, `order by` or sub-queries.
+- Put spaces around operators: `MMSTAT = '20'`, not `MMSTAT='20'`.
+- Operators: `= < > <> != <= >=`. No `LIKE`, `IN`, `BETWEEN`, `IS NULL` and no brackets.
+- Join conditions with `and` / `or`. In a select they're evaluated **left to right** (no precedence, no brackets).
+- Never filter on company (`OACONO = 200`). EXPORTMI always reads the session company, so the server rejects it. Use the `company` parameter.
+- Quote string values in single quotes. Values with spaces are fine inside quotes. An empty value is `''`. Names with an apostrophe (O'NEILL) can't be matched reliably; filter on another field.
+- `*` returns all fields that fit in 3,985 characters per row. It isn't allowed with an index suffix. Prefer naming the fields.
+- `count(*) from TABLE [where …]` counts rows in the session company; `count(#)` counts across all companies. Counts run as SQL:
+  - No `or` (the server rejects it, because the company filter would bind to the last condition only). Run one count per value and add them.
+  - No index suffix, and nothing else before `from`.
+  - No authority filtering, so a count can be **higher** than the rows a select returns.
+- Index suffix: `MITMAS00` reads table MITMAS through index 00. Then:
+  - Get the keys from `m3_indexes` (or section 7 for the common ones). Don't guess them.
+  - The where fields must be a leading part of that index's keys, with no gaps (`SP02502`). The company key (`xxCONO`) is implied, so don't write it.
+  - Pick an index whose first key is `xxCONO`. A few start with another field, such as `MBLMTS` in MITBAL11. Skip those.
+  - Use full 6-character field names (`MMITNO`, not `ITNO`).
+  - Use one on big tables whenever your filter matches an index.
+- Rows are capped by `max_records` (default 100, max 10,000). If `truncated` is true, say so. Then narrow the filter, or use `count(*)` for totals.
+- Rows the service user isn't authorized for (division, facility, warehouse) are silently left out of a select. Mention this if totals look low.
+
+Examples:
+
+```text
+MMITNO, MMITDS, MMSTAT from MITMAS where MMSTAT = '20'
+OKCUNO, OKCUNM from OCUSMA where OKCUNM = 'ACME LTD'
+count(*) from OOHEAD where OAORST < '77'
+MBITNO, MBWHLO, MBSTQT from MITBAL where MBWHLO = 'A01' and MBSTQT > 0
+MMITNO, MMITDS from MITMAS00 where MMITNO = 'ABC123'
+MMITNO, MMRESP from MITMAS where MMRESP = ''
+MTRGDT, MTTTYP, MTTRQT, MTWHSL from MITTRA00 where MTWHLO = '100' and MTITNO = 'ABC123' and MTRGDT >= 20260101
+```
+
+Another company: `m3_select(tenant, "OAORNO, OACUNO from OOHEAD where OAORST = '22'", company: "200")`.
+
+Big tables (e.g. MITMAS, MITBAL, MITTRA, MITALO, OOLINE, MHDISH, MHDISL, FGLEDG, FSLEDG, FPLEDG) are scanned in full unless the filter uses an index. Filtering one without an index also writes a warning entry to the customer's M3 log. On production, run `m3_indexes` first and use an index whose leading keys match your filter. If none fits, ask before scanning. Start with `count(*)` or a small `max_records`.
+
+## 5. More than one table
+
+Run one query per table, then combine the results yourself. Example: get the order lines from OOLINE, then look up item names in MITMAS for the item numbers you found. Keep each query filtered.
+
+To find the orders behind an item's stock in a warehouse, start from tables keyed by warehouse + item and then follow the order numbers:
+- `MITPLO00`: planned demand and supply (order category, order number, quantity, date).
+- `MITALO00`: allocations, by location.
+- `OOLINE21`: customer order lines.
+- `MITTRA00`: transactions, filtered by date.
+
+## 6. Errors
+
+| Code | Meaning | What to do |
+|---|---|---|
+| `XO_1145` | Service account may not run the table's browse program | Tell the user. An M3 admin must grant access. Try another table. |
+| `XBP0002` | Table has no browse program in MNS120 | EXPORTMI can't read it. Tell the user. |
+| `S_01229` | Internal table | Not readable via EXPORTMI. |
+| `S_00005` | No such table | Check the name. |
+| `S_01775` | More than 10,000 rows | Filter on index keys, use an index suffix, or `count(*)`. |
+| `SP02502` / `S_00403` | Where fields don't fit the chosen index | Use the index's leading key fields, or drop the suffix. |
+| `WIND703` | Index doesn't exist | Drop the suffix or use another index. |
+| "Query rejected before sending" | Broke a rule above | Fix the query and retry. |
+| Login failed (HTTP 400/401) | `.ionapi` credentials wrong or revoked | Tell the user. Don't retry in a loop. |
+| `m3_indexes` refused (e.g. not authorized for MRS001MI) | Service account can't read index metadata | Use the keys in section 7, or query without a suffix after checking with the user on production. |
+
+## 7. Common tables (prefix and main index)
+
+Index keys are listed without the leading company key (CONO), which is implied. These are standard M3. A customer can add their own indexes, so run `m3_indexes` for anything not listed here.
+
+| Table | Prefix | Holds | Main index: keys after CONO |
+|---|---|---|---|
+| MITMAS | MM | Item master | 00: ITNO |
+| MITBAL | MB | Item/warehouse balance | 00: WHLO, ITNO · 10: ITNO, WHLO |
+| MITLOC | ML | Stock per location/lot | 00: WHLO, ITNO, WHSL, BANO, CAMU, REPN |
+| MITTRA | MT | Stock transactions | 00: WHLO, ITNO, RGDT, RGTM, TMSX · 30: TTYP, RIDN, RIDL, … |
+| MITALO | MQ | Allocations | 00: WHLO, ITNO, WHSL, BANO, CAMU, TTYP, RIDN, … · 10: TTYP, RIDN, RIDO, RIDL, … |
+| MITPLO | MO | Planned demand and supply | 00: WHLO, ITNO, PLDT, TIHM, ORCA, RIDN, … |
+| MITFAC | M9 | Item/facility | 00: FACI, ITNO |
+| MITWHL | MW | Warehouses | 00: WHLO |
+| OCUSMA | OK | Customers | 00: CUNO |
+| CIDMAS | ID | Suppliers | 00: SUNO |
+| CIDVEN | II | Supplier details | 00: SUNO |
+| OOHEAD | OA | Customer order head | 00: ORNO |
+| OOLINE | OB | Customer order lines | 00: ORNO, PONR, POSX · 21: WHLO, ITNO, ORNO, … · 80: ITNO, ORNO, … |
+| MPHEAD | IA | Purchase order head | 00: PUNO |
+| MPLINE | IB | Purchase order lines | 00: PUNO, PNLI, PNLS |
+| MWOHED | VH | Manufacturing order head | 00: FACI, PRNO, MFNO |
+| MHDISH | OQ | Delivery head | 00: INOU, DLIX |
+| MHDISL | UR | Delivery lines | 00: DLIX, RORC, RIDN, RIDL, RIDX |
+| FGLEDG | EG | General ledger | 00: DIVI, YEA4, JRNO, JSNO |
+| FSLEDG | ES | Accounts receivable | 00: DIVI, YEA4, JRNO, JSNO |
+| FPLEDG | EP | Accounts payable | 00: DIVI, YEA4, JRNO, JSNO |
+| CSYTAB | CT | System tables (constants) | 00: DIVI, STCO, STKY, LNCD |
+
+Field names = prefix + 4-char field, e.g. `OAORNO` (order number in OOHEAD), `OBITNO` (item in OOLINE). In a where clause use the full name (`MBWHLO`, not `WHLO`). Confirm with `m3_fields` before relying on a field.
+
+## 8. Data handling
+
+Query results are sent to Claude. Fetch only what the question needs: name the fields, filter, and keep `max_records` small. Avoid personal data (names, addresses, bank details) unless the user asks for it.
