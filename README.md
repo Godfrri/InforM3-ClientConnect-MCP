@@ -1,11 +1,12 @@
 # Infor M3 tools for Claude Code
 
-`m3-local` 0.2.2: a Claude Code plugin that lets Claude run **read-only** queries on your customers' Infor M3 data, using **your own** `.ionapi` files.
+`m3-local` 0.3.0: a Claude Code plugin that lets Claude run **read-only** queries on your customers' Infor M3 data, using **your own** `.ionapi` files.
 
-It installs two things:
+It installs three things:
 
 - **The m3-local MCP server.** It runs on your own machine. Your `.ionapi` secrets stay there and are never sent to Claude.
-- **The m3-client-query skill.** It teaches Claude how to pick the right tenant, write valid EXPORTMI queries, and get your go-ahead before touching production.
+- **The m3-client-query skill.** It teaches Claude how to pick the right tenant and write valid EXPORTMI queries.
+- **A small hook** that notes each message you send, so an approval for production lasts only until your next message.
 
 | Tool | What it does |
 |---|---|
@@ -81,7 +82,17 @@ Just ask Claude, for example:
 - "On ACME TST, how many active items have no planner?"
 - "Check the stock for item X in warehouse 100 on ACME TST."
 
-Production tenants are protected. Claude asks you before its first query on one, and the server refuses production calls that haven't been confirmed.
+## Production approval
+
+Before Claude can read a production tenant (PRD, or a tenant whose environment can't be determined), m3-local shows you a popup. It names the tenant, the customer and exactly what Claude wants to read. The server opens it itself, so Claude can't answer it for you.
+
+- **Accept / Yes** allows read-only calls to that tenant until you send your next message (10 minutes at most). Your next message asks again.
+- **Decline / No**, or no answer within 5 minutes, blocks that tenant until your next message.
+- The popup is Claude Code's own dialog. If the app you use can't show one, a system dialog opens instead (a Windows message box, a macOS dialog, or zenity on Linux).
+- Each Claude Code window or session keeps its own approvals: a yes in one never applies in another.
+- If plugin hooks are turned off, or the app doesn't run them, m3-local can't tell when a new message starts, so it asks on every production call.
+- A tenant that was production stays protected until you restart Claude Code, even if you change its `environment` in `tenants.json`.
+- If the app claims to support the popup but you never see it, set the environment variable `M3_PRD_PROMPT=dialog` to always use the system dialog, then restart Claude Code.
 
 ## Security
 
@@ -98,7 +109,7 @@ Production tenants are protected. Claude asks you before its first query on one,
 | What you see | What to do |
 |---|---|
 | The m3-local tools are missing, or `/mcp` shows m3-local as failed or "Connection closed" | Run `node --version`. If Node is missing, install it (see Requirements), then restart Claude Code. Then open `/mcp`, choose m3-local and pick Reconnect, which skips the retry wait. |
-| It still won't connect | Run the server by hand to see the real error: `node "%USERPROFILE%\.claude\plugins\cache\inform3-clientconnect\m3-local\0.2.2\server\m3-local.mjs"`. It should print `m3-local 0.2.2 ready` and wait; press Ctrl+C to stop it. If the file is missing, reinstall the plugin. If it keeps disappearing, ask IT whether antivirus is removing it. |
+| It still won't connect | Run the server by hand to see the real error: `node "%USERPROFILE%\.claude\plugins\cache\inform3-clientconnect\m3-local\0.3.0\server\m3-local.mjs"`. It should print `m3-local 0.3.0 ready` and wait; press Ctrl+C to stop it. If the file is missing, reinstall the plugin. If it keeps disappearing, ask IT whether antivirus is removing it. |
 | A "sign-in" prompt for some other MCP server | That's a different server, not m3-local, which never needs a sign-in. Ignore it, or remove it with `claude mcp remove <name>`. |
 | "No tenant registry yet" | Create `tenants.json` (see *Add your tenants*), or ask Claude to set it up. |
 | "not valid JSON" | Usually single backslashes in a path. Use forward slashes. |

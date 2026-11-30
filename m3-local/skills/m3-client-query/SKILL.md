@@ -39,7 +39,11 @@ If a call fails with a network message (can't reach the host, SSL interception, 
 
 ## 2. Production tenants
 
-`isProduction: true` covers PRD and UNKNOWN. Before the first call to a production tenant in a conversation, ask the user plainly: "This is production (<alias>). OK to run read-only queries on it?" Only after they say yes, pass `confirm_production: true`, and keep passing it for that tenant for the rest of the conversation. On production, keep `max_records` small and filter on key fields.
+`isProduction: true` covers PRD and UNKNOWN. You don't ask for permission and there's no flag to pass: the m3-local server itself opens an approval popup for the user before a call reaches a production tenant. It shows the tenant and the exact request. One yes covers that tenant until the user's next message, so the first production call in each message may wait while the user answers.
+- If a call comes back declined, unanswered, or "no popup could be shown", stop. Tell the user, and don't retry, switch to another tenant, or look for another route to the data. They can allow it in their next message.
+- Before the first production call, say in one line what you're about to read, so the popup isn't a surprise.
+- Never change a tenant's `environment`, or add, rename or repoint aliases in `tenants.json`, to get around the popup. Do it only when the user explicitly asks, and tell them that a tenant once seen as production keeps asking until Claude Code restarts.
+- On production, keep `max_records` small and filter on key fields.
 
 ## 3. Find the table and fields
 

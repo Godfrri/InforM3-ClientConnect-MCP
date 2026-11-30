@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/server/m3-local.mjs\" --mark-message",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
