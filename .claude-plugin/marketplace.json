@@ -9,7 +9,7 @@
     {
       "name": "m3-local",
       "description": "Read-only Infor M3 queries (EXPORTMI) against your own customer tenants, using your own .ionapi files. Includes the m3-client-query skill.",
-      "version": "0.3.1",
+      "version": "0.3.2",
       "category": "productivity",
       "source": "./m3-local"
     }
