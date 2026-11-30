@@ -7,7 +7,7 @@ description: Query a customer's Infor M3 data through the local m3-local MCP ser
 
 Tools come from the `m3-local` MCP server: `list_tenants`, `check_tenant`, `m3_fields`, `m3_indexes`, `m3_select`.
 They only read: data through `EXPORTMI`, and index definitions through `MRS001MI/LstLogicalFiles`. The server holds the credentials. Never try to open `.ionapi` files yourself.
-Everything here works with m3-local alone. Other M3 tools, such as an M3 source-code knowledge base, are optional extras.
+Everything here works with m3-local alone. M3 source code is an optional extra. It can come from a source-code tool, or from a local export of the M3 source: a folder tree such as `MVX/pgm/OIS300.java`, in the current project or wherever the user points you. Use it when it's there, and skip it without comment when it isn't.
 
 ## 0. If the m3-local tools are missing
 
@@ -49,8 +49,11 @@ If a call fails with a network message (can't reach the host, SSL interception, 
 
 - Know the table? Run `m3_fields(tenant, table)` to get exact field names (6 chars: 2-char prefix + 4-char name, e.g. `MMITNO`).
 - Need an index? Run `m3_indexes(tenant, table)`. It lists every index (e.g. `MITTRA00`) with its key fields in order. See the index suffix rules in section 4.
-- Not sure which table holds the data? Start from the common tables in section 7 and confirm with `m3_fields`. If an M3 source-code tool is connected (for example one with `m3_table_impact`, `m3_search_source` or `m3_program_info`), use it to find the table.
-- Asked *why* M3 behaved a certain way? m3-local shows what the data says, not what the code does. Without an M3 source-code tool, give the data-based explanation and say it hasn't been checked against M3 source.
+- Not sure which table holds the data? Start from the common tables in section 7 and confirm with `m3_fields`. If M3 source is available, use it to find the table. That means a source-code tool (for example one with `m3_table_impact`, `m3_search_source` or `m3_program_info`) or a local export (search it for `getMDB("<TABLE>"`).
+- Asked *why* M3 behaved a certain way? m3-local shows what the data says, not what the code does.
+  - If M3 source is available, check the data against it. Find the program, read only the lines that matter, and cite program and line.
+  - Say the source may be a different M3 version from the customer's.
+  - Without source, give the data-based explanation and say it hasn't been checked against M3 source.
 - Company: EXPORTMI uses the API session's company, **not** the where clause. To query another company, pass `company` (CONO) and, if needed, `division`. `check_tenant` shows the session's default company (`company`); the default division isn't readable through EXPORTMI.
 
 ## 4. Write the query (EXPORTMI rules)

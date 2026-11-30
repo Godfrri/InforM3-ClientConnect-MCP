@@ -1,6 +1,6 @@
 # Infor M3 tools for Claude Code
 
-`m3-local` 0.3.0: a Claude Code plugin that lets Claude run **read-only** queries on your customers' Infor M3 data, using **your own** `.ionapi` files.
+`m3-local` 0.3.1: a Claude Code plugin that lets Claude run **read-only** queries on your customers' Infor M3 data, using **your own** `.ionapi` files.
 
 It installs three things:
 
@@ -109,7 +109,7 @@ Before Claude can read a production tenant (PRD, or a tenant whose environment c
 | What you see | What to do |
 |---|---|
 | The m3-local tools are missing, or `/mcp` shows m3-local as failed or "Connection closed" | Run `node --version`. If Node is missing, install it (see Requirements), then restart Claude Code. Then open `/mcp`, choose m3-local and pick Reconnect, which skips the retry wait. |
-| It still won't connect | Run the server by hand to see the real error: `node "%USERPROFILE%\.claude\plugins\cache\inform3-clientconnect\m3-local\0.3.0\server\m3-local.mjs"`. It should print `m3-local 0.3.0 ready` and wait; press Ctrl+C to stop it. If the file is missing, reinstall the plugin. If it keeps disappearing, ask IT whether antivirus is removing it. |
+| It still won't connect | Run the server by hand to see the real error: `node "%USERPROFILE%\.claude\plugins\cache\inform3-clientconnect\m3-local\0.3.1\server\m3-local.mjs"`. It should print `m3-local 0.3.1 ready` and wait; press Ctrl+C to stop it. If the file is missing, reinstall the plugin. If it keeps disappearing, ask IT whether antivirus is removing it. |
 | A "sign-in" prompt for some other MCP server | That's a different server, not m3-local, which never needs a sign-in. Ignore it, or remove it with `claude mcp remove <name>`. |
 | "No tenant registry yet" | Create `tenants.json` (see *Add your tenants*), or ask Claude to set it up. |
 | "not valid JSON" | Usually single backslashes in a path. Use forward slashes. |
