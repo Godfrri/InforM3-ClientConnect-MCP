@@ -39,10 +39,10 @@ If a call fails with a network message (can't reach the host, SSL interception, 
 
 ## 2. Production tenants
 
-`isProduction: true` covers PRD and UNKNOWN. You don't ask for permission and there's no flag to pass: the m3-local server itself opens an approval popup for the user before a call reaches a production tenant. It shows the tenant and the exact request. One yes covers that tenant until the user's next message, so the first production call in each message may wait while the user answers.
-- If a call comes back declined, unanswered, or "no popup could be shown", stop. Tell the user, and don't retry, switch to another tenant, or look for another route to the data. They can allow it in their next message.
-- Before the first production call, say in one line what you're about to read, so the popup isn't a surprise. In the desktop app it's a system dialog that can open behind other windows, so mention the taskbar if the user seems to be waiting.
-- Never call `m3_message_started`. Only the plugin's hook calls it, and the server ignores calls from Claude.
+`isProduction: true` covers PRD and UNKNOWN. You don't ask for permission in chat and there's no flag to pass: before a call reaches a production tenant, the user is asked to confirm with one click in their app (the app's permission prompt, a T3 Code approval card, or Claude Code's dialog; a system dialog only as a last resort). It shows the tenant and the exact request. One yes covers that tenant until the user's next message, so the first production call in each message may wait while the user answers. Make that first production call on its own, not in parallel with others, so the user is asked once.
+- If a call comes back declined (in the app's prompt or the popup), unanswered, or "no popup could be shown", stop. Tell the user, and don't retry, switch to another tenant, or look for another route to the data. They can allow it in their next message.
+- Before the first production call, say in one line what you're about to read, so the question isn't a surprise.
+- Never call `m3_message_started` or `m3_permission_check`. Only the plugin's hooks call them, and the server ignores calls from Claude.
 - Never change a tenant's `environment`, or add, rename or repoint aliases in `tenants.json`, to get around the popup. Do it only when the user explicitly asks, and tell them that a tenant once seen as production keeps asking until Claude Code restarts.
 - On production, keep `max_records` small and filter on key fields.
 

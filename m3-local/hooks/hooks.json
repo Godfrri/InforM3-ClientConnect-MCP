@@ -11,6 +11,26 @@
           }
         ]
       }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "mcp__plugin_m3-local_m3-local__(check_tenant|m3_fields|m3_indexes|m3_select)",
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "plugin:m3-local:m3-local",
+            "tool": "m3_permission_check",
+            "input": {
+              "tool_use_id": "${tool_use_id}",
+              "tool_name": "${tool_name}",
+              "tool_input": "${tool_input}",
+              "permission_mode": "${permission_mode}"
+            },
+            "timeout": 10,
+            "onFailure": "block"
+          }
+        ]
+      }
     ]
   }
 }

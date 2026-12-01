@@ -1,6 +1,6 @@
 # Infor M3 tools for Claude Code
 
-`m3-local` 0.4.1: a Claude Code plugin that lets Claude run **read-only** queries on your customers' Infor M3 data, using **your own** `.ionapi` files.
+`m3-local` 0.5.0: a Claude Code plugin that lets Claude run **read-only** queries on your customers' Infor M3 data, using **your own** `.ionapi` files.
 
 ## Quick start (Windows)
 
@@ -36,7 +36,7 @@ It installs three things:
 
 - **The m3-local MCP server.** It runs on your own machine. Your `.ionapi` secrets stay there and are never sent to Claude.
 - **The m3-client-query skill.** It teaches Claude how to pick the right tenant and write valid EXPORTMI queries.
-- **A small hook** that tells the server each time you send a message, so an approval for production lasts only until your next message.
+- **Two small hooks.** One tells the server each time you send a message, so an approval for production lasts only until your next message. The other lets the server ask for that approval in your app's own permission prompt.
 
 | Tool | What it does |
 |---|---|
@@ -145,15 +145,22 @@ Just ask Claude, for example:
 
 ## Production approval
 
-Before Claude can read a production tenant (PRD, or a tenant whose environment can't be determined), m3-local shows you a popup. It names the tenant, the customer and exactly what Claude wants to read. The server opens it itself, so Claude can't answer it for you.
+Before Claude can read a production tenant (PRD, or a tenant whose environment can't be determined), you're asked to confirm with one click, inside the app you're using. The question names the tenant, the customer and exactly what Claude wants to read. Claude can't answer it for you.
 
-- **Accept / Yes** allows read-only calls to that tenant until you send your next message (10 minutes at most). Your next message asks again.
-- **Decline / No**, or no answer within 5 minutes, blocks that tenant until your next message.
-- In the desktop app, the IDE extensions and other apps, the popup is a system dialog: a Windows message box, a macOS dialog, or zenity on Linux. It may open behind other windows, so look for it on the taskbar. In `claude` in a terminal, it's Claude Code's own dialog. If one kind can't be shown, the other is used.
+| App | Where you're asked | Click |
+|---|---|---|
+| Claude desktop app, VS Code | The app's own permission prompt for that call | **Allow** (or **Yes**) |
+| T3 Code | An approval card in the chat | **Approve** |
+| `claude` in a terminal | Claude Code's own dialog | **Accept** |
+| Anything else (see below) | A separate system dialog | **Yes** |
+
+- One yes allows read-only calls to that tenant until you send your next message (10 minutes at most). Your next message asks again.
+- A no refuses that call, and Claude is told you declined.
+- The separate system dialog (a Windows message box, a macOS dialog, or zenity on Linux) is used where an in-app question might not reach a person: other apps (for example programs built on the Claude Agent SDK, or `claude -p`), the desktop app or VS Code in a bypass-permissions or don't-ask mode, Claude Code older than 2.1.333, or plugin hooks turned off. It may open behind other windows, so look for it on the taskbar.
 - Each Claude Code window or session keeps its own approvals: a yes in one never applies in another.
 - If plugin hooks are turned off, or the app doesn't run them, m3-local can't tell when a new message starts, so it asks on every production call.
 - A tenant that was production stays protected until you restart Claude Code, even if you change its `environment` in `tenants.json`.
-- To choose the popup yourself, set the environment variable `M3_PRD_PROMPT` to `dialog` (always the system dialog) or `app` (Claude Code's own dialog first, in any app), then restart Claude.
+- To choose yourself, set the environment variable `M3_PRD_PROMPT` to `dialog` (always the separate system dialog) or `app` (Claude Code's own dialog first, in any app), then restart Claude.
 
 ## Security
 
@@ -173,7 +180,7 @@ Before Claude can read a production tenant (PRD, or a tenant whose environment c
 | `/plugin marketplace add` fails with a git error | Git isn't installed. Use the one-line installer instead: it works without Git. |
 | The m3-local tools are missing, or `/mcp` shows m3-local as failed or "Connection closed" | The first start may still be downloading Node.js. Wait a minute, then open `/mcp`, choose m3-local and pick Reconnect; an interrupted download continues where it stopped. In the desktop app, restart it instead. |
 | It still won't connect | The error is in `/mcp` under m3-local, or in Claude Code's debug log. If the Node.js download is blocked (proxy, firewall), install Node.js 20 or later yourself from [nodejs.org](https://nodejs.org) (or `winget install OpenJS.NodeJS.LTS`) and restart Claude, or set the environment variable `M3_NODE` to the full path of a `node.exe`. The private copy lives in `%LOCALAPPDATA%\m3-local\node` (macOS: `~/Library/Caches/m3-local/node`); deleting that folder makes m3-local fetch it again. If m3-local's files keep disappearing, ask IT whether antivirus is removing them. |
-| The production popup never appears | Look for it on the taskbar: it may be behind other windows. Or set `M3_PRD_PROMPT=dialog` and restart Claude. |
+| No approval question appears for a production tenant | Check the app's pending prompts or approvals. If a separate system dialog was used, look for it on the taskbar: it may be behind other windows. Or set `M3_PRD_PROMPT=dialog` and restart Claude. |
 | A "sign-in" prompt for some other MCP server | That's a different server, not m3-local, which never needs a sign-in. Ignore it, or remove it with `claude mcp remove <name>`. |
 | "No tenant registry yet" | Create `tenants.json` (see *Add your tenants*), or ask Claude to set it up. |
 | "not valid JSON" | Usually single backslashes in a path. Use forward slashes. |
