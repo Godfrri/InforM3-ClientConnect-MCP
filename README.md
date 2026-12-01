@@ -1,6 +1,6 @@
 # Infor M3 tools for Claude Code
 
-`m3-local` 0.4.0: a Claude Code plugin that lets Claude run **read-only** queries on your customers' Infor M3 data, using **your own** `.ionapi` files.
+`m3-local` 0.4.1: a Claude Code plugin that lets Claude run **read-only** queries on your customers' Infor M3 data, using **your own** `.ionapi` files.
 
 It installs three things:
 
@@ -38,6 +38,8 @@ irm https://raw.githubusercontent.com/Godfrri/InforM3-ClientConnect-MCP/main/ins
 Then **quit Claude completely and open it again**. For the desktop app, also quit it from the system tray if its icon is there. Claude installs the plugin as it starts.
 
 The installer only adds two entries to your Claude Code settings file (`%USERPROFILE%\.claude\settings.json`): this plugin's marketplace, and the plugin itself, switched on. It saves a backup of the file first, and leaves the file alone if it can't read it. You can [read the script](install.ps1) before running it.
+
+Claude Code needs Git to fetch plugins from GitHub. If Git isn't installed, the installer downloads the plugin into `%LOCALAPPDATA%\m3-local\marketplace` itself and points Claude Code there. In that case, run the installer again to update m3-local.
 
 ### With the `claude` command or the `/plugin` menu
 
@@ -138,6 +140,7 @@ Before Claude can read a production tenant (PRD, or a tenant whose environment c
 | What you see | What to do |
 |---|---|
 | The plugin doesn't appear after running the installer | Quit Claude completely (including from the system tray) and open it again. Check that Claude Code is 2.1.324 or later. If the installer stopped with "isn't valid JSON", fix or remove `%USERPROFILE%\.claude\settings.json` and run it again. |
+| `/plugin marketplace add` fails with a git error | Git isn't installed. Use the one-line installer instead: it works without Git. |
 | The m3-local tools are missing, or `/mcp` shows m3-local as failed or "Connection closed" | The first start may still be downloading Node.js. Wait a minute, then open `/mcp`, choose m3-local and pick Reconnect; an interrupted download continues where it stopped. In the desktop app, restart it instead. |
 | It still won't connect | The error is in `/mcp` under m3-local, or in Claude Code's debug log. If the Node.js download is blocked (proxy, firewall), install Node.js 20 or later yourself from [nodejs.org](https://nodejs.org) (or `winget install OpenJS.NodeJS.LTS`) and restart Claude, or set the environment variable `M3_NODE` to the full path of a `node.exe`. The private copy lives in `%LOCALAPPDATA%\m3-local\node` (macOS: `~/Library/Caches/m3-local/node`); deleting that folder makes m3-local fetch it again. If m3-local's files keep disappearing, ask IT whether antivirus is removing them. |
 | The production popup never appears | Look for it on the taskbar: it may be behind other windows. Or set `M3_PRD_PROMPT=dialog` and restart Claude. |
@@ -158,6 +161,6 @@ Before Claude can read a production tenant (PRD, or a tenant whose environment c
 /plugin uninstall m3-local@inform3-clientconnect
 ```
 
-In the desktop app, use **+ → Plugins → Manage plugins**. To remove it by hand, delete the two entries the installer added from `settings.json`, and the folder `%LOCALAPPDATA%\m3-local` if m3-local downloaded its own Node.js.
+In the desktop app, use **+ → Plugins → Manage plugins**. If you installed with the one-line installer, running it again also updates m3-local. To remove it by hand, delete the two entries the installer added from `settings.json`, and the folder `%LOCALAPPDATA%\m3-local` (m3-local's own Node.js, and the plugin files if the installer downloaded them).
 
 The server is distributed in compiled form only. The source code isn't published.
