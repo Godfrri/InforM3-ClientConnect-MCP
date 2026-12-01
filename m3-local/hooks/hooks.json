@@ -4,8 +4,9 @@
       {
         "hooks": [
           {
-            "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/server/m3-local.mjs\" --mark-message",
+            "type": "mcp_tool",
+            "server": "plugin:m3-local:m3-local",
+            "tool": "m3_message_started",
             "timeout": 10
           }
         ]

@@ -1,12 +1,12 @@
 # Infor M3 tools for Claude Code
 
-`m3-local` 0.3.2: a Claude Code plugin that lets Claude run **read-only** queries on your customers' Infor M3 data, using **your own** `.ionapi` files.
+`m3-local` 0.4.0: a Claude Code plugin that lets Claude run **read-only** queries on your customers' Infor M3 data, using **your own** `.ionapi` files.
 
 It installs three things:
 
 - **The m3-local MCP server.** It runs on your own machine. Your `.ionapi` secrets stay there and are never sent to Claude.
 - **The m3-client-query skill.** It teaches Claude how to pick the right tenant and write valid EXPORTMI queries.
-- **A small hook** that notes each message you send, so an approval for production lasts only until your next message.
+- **A small hook** that tells the server each time you send a message, so an approval for production lasts only until your next message.
 
 | Tool | What it does |
 |---|---|
@@ -20,16 +20,28 @@ Nothing can write to M3. The server only calls `EXPORTMI` `Select`, `LstFields` 
 
 ## Requirements
 
-- Claude Code
-- **Node.js 18 or later** (the current LTS is recommended). Check with `node --version` in a terminal. To install it:
-  - Windows: `winget install OpenJS.NodeJS.LTS`, or the LTS installer from [nodejs.org](https://nodejs.org). Keep "Add to PATH" ticked. On a locked-down laptop, ask IT or look in Company Portal / Software Center.
-  - macOS: `brew install node`, or the installer from nodejs.org.
-  - Afterwards, open a new terminal and restart Claude Code so they can find `node`.
+- **Claude Code 2.1.324 or later.** This can be the Claude desktop app (its Code tab), the `claude` command in a terminal, or the IDE extensions. The desktop app keeps its Claude Code up to date by itself.
 - For each M3 environment, a **Backend Service** `.ionapi` file (it contains `saak` and `sask`). In Infor OS it's created under ION API → Authorized Apps → Add → type "Backend Service" with a service account, then Download Credentials. The service account must be allowed to run `EXPORTMI`, and `MRS001MI` too if you want `m3_indexes`.
+
+You don't need to install Node.js, and you don't need admin rights. If the computer has Node.js 20 or later, m3-local uses it. If it doesn't, the first time m3-local starts it downloads its own copy of Node.js (about 35 MB, from nodejs.org, checked against a fixed checksum) into your user folder. Nothing is installed system-wide.
 
 ## Install
 
-In Claude Code:
+### Windows, including the desktop app (easiest)
+
+Open **PowerShell** (Start menu → type `PowerShell`), paste this line and press Enter:
+
+```powershell
+irm https://raw.githubusercontent.com/Godfrri/InforM3-ClientConnect-MCP/main/install.ps1 | iex
+```
+
+Then **quit Claude completely and open it again**. For the desktop app, also quit it from the system tray if its icon is there. Claude installs the plugin as it starts.
+
+The installer only adds two entries to your Claude Code settings file (`%USERPROFILE%\.claude\settings.json`): this plugin's marketplace, and the plugin itself, switched on. It saves a backup of the file first, and leaves the file alone if it can't read it. You can [read the script](install.ps1) before running it.
+
+### With the `claude` command or the `/plugin` menu
+
+In a Claude Code terminal session:
 
 ```text
 /plugin marketplace add Godfrri/InforM3-ClientConnect-MCP
@@ -44,6 +56,23 @@ claude plugin install m3-local@inform3-clientconnect
 ```
 
 Then restart Claude Code.
+
+### macOS or Linux without the `claude` command
+
+Add these two entries to `~/.claude/settings.json` (merge them into what's already there), then restart Claude:
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "inform3-clientconnect": { "source": { "source": "github", "repo": "Godfrri/InforM3-ClientConnect-MCP" } }
+  },
+  "enabledPlugins": { "m3-local@inform3-clientconnect": true }
+}
+```
+
+### For a whole team (admins)
+
+An admin can install it for everyone with the same two entries in Claude Code's **managed settings**. Use the claude.ai admin console (Organization settings → Claude Code → Managed settings), MDM, or a `managed-settings.json` file. Claude Code then installs the plugin on each person's next start, with nothing for them to do. Without any tenants, the plugin does nothing until a person adds their own `.ionapi` files.
 
 ## Add your tenants
 
@@ -88,11 +117,11 @@ Before Claude can read a production tenant (PRD, or a tenant whose environment c
 
 - **Accept / Yes** allows read-only calls to that tenant until you send your next message (10 minutes at most). Your next message asks again.
 - **Decline / No**, or no answer within 5 minutes, blocks that tenant until your next message.
-- The popup is Claude Code's own dialog. If the app you use can't show one, a system dialog opens instead (a Windows message box, a macOS dialog, or zenity on Linux).
+- In the desktop app, the IDE extensions and other apps, the popup is a system dialog: a Windows message box, a macOS dialog, or zenity on Linux. It may open behind other windows, so look for it on the taskbar. In `claude` in a terminal, it's Claude Code's own dialog. If one kind can't be shown, the other is used.
 - Each Claude Code window or session keeps its own approvals: a yes in one never applies in another.
 - If plugin hooks are turned off, or the app doesn't run them, m3-local can't tell when a new message starts, so it asks on every production call.
 - A tenant that was production stays protected until you restart Claude Code, even if you change its `environment` in `tenants.json`.
-- If the app claims to support the popup but you never see it, set the environment variable `M3_PRD_PROMPT=dialog` to always use the system dialog, then restart Claude Code.
+- To choose the popup yourself, set the environment variable `M3_PRD_PROMPT` to `dialog` (always the system dialog) or `app` (Claude Code's own dialog first, in any app), then restart Claude.
 
 ## Security
 
@@ -108,15 +137,17 @@ Before Claude can read a production tenant (PRD, or a tenant whose environment c
 
 | What you see | What to do |
 |---|---|
-| The m3-local tools are missing, or `/mcp` shows m3-local as failed or "Connection closed" | Run `node --version`. If Node is missing, install it (see Requirements), then restart Claude Code. Then open `/mcp`, choose m3-local and pick Reconnect, which skips the retry wait. |
-| It still won't connect | Run the server by hand to see the real error: `node "%USERPROFILE%\.claude\plugins\cache\inform3-clientconnect\m3-local\0.3.2\server\m3-local.mjs"`. It should print `m3-local 0.3.2 ready` and wait; press Ctrl+C to stop it. If the file is missing, reinstall the plugin. If it keeps disappearing, ask IT whether antivirus is removing it. |
+| The plugin doesn't appear after running the installer | Quit Claude completely (including from the system tray) and open it again. Check that Claude Code is 2.1.324 or later. If the installer stopped with "isn't valid JSON", fix or remove `%USERPROFILE%\.claude\settings.json` and run it again. |
+| The m3-local tools are missing, or `/mcp` shows m3-local as failed or "Connection closed" | The first start may still be downloading Node.js. Wait a minute, then open `/mcp`, choose m3-local and pick Reconnect; an interrupted download continues where it stopped. In the desktop app, restart it instead. |
+| It still won't connect | The error is in `/mcp` under m3-local, or in Claude Code's debug log. If the Node.js download is blocked (proxy, firewall), install Node.js 20 or later yourself from [nodejs.org](https://nodejs.org) (or `winget install OpenJS.NodeJS.LTS`) and restart Claude, or set the environment variable `M3_NODE` to the full path of a `node.exe`. The private copy lives in `%LOCALAPPDATA%\m3-local\node` (macOS: `~/Library/Caches/m3-local/node`); deleting that folder makes m3-local fetch it again. If m3-local's files keep disappearing, ask IT whether antivirus is removing them. |
+| The production popup never appears | Look for it on the taskbar: it may be behind other windows. Or set `M3_PRD_PROMPT=dialog` and restart Claude. |
 | A "sign-in" prompt for some other MCP server | That's a different server, not m3-local, which never needs a sign-in. Ignore it, or remove it with `claude mcp remove <name>`. |
 | "No tenant registry yet" | Create `tenants.json` (see *Add your tenants*), or ask Claude to set it up. |
 | "not valid JSON" | Usually single backslashes in a path. Use forward slashes. |
 | "not a Backend Service .ionapi file" | Download credentials for a Backend Service authorized app. Other app types (web, desktop) have no `saak`/`sask`. |
-| "HTTPS … is being intercepted" / `SELF_SIGNED_CERT_IN_CHAIN` | Your network inspects SSL. Ask IT for the root certificate, set the user environment variable `NODE_EXTRA_CA_CERTS` to its `.pem` path, then restart Claude Code. |
+| "HTTPS … is being intercepted" / `SELF_SIGNED_CERT_IN_CHAIN` | Your network inspects SSL. m3-local's own copy of Node.js already trusts the Windows and macOS certificate stores. With your own Node.js, ask IT for the root certificate, set the user environment variable `NODE_EXTRA_CA_CERTS` to its `.pem` path, then restart Claude Code. |
 | "Can't reach …" / `ENOTFOUND` | Check the internet connection, VPN and proxy. |
-| "needs Node.js 18 or later" | Update Node to the current LTS. |
+| "needs Node.js 18 or later" | `M3_NODE` points at an old Node.js. Remove it, or point it at Node.js 20 or later. |
 | `XO_1145` | The service account isn't allowed to run that table's browse program. An M3 admin must grant it. |
 
 ## Update or remove
@@ -126,5 +157,7 @@ Before Claude can read a production tenant (PRD, or a tenant whose environment c
 /plugin update m3-local@inform3-clientconnect
 /plugin uninstall m3-local@inform3-clientconnect
 ```
+
+In the desktop app, use **+ → Plugins → Manage plugins**. To remove it by hand, delete the two entries the installer added from `settings.json`, and the folder `%LOCALAPPDATA%\m3-local` if m3-local downloaded its own Node.js.
 
 The server is distributed in compiled form only. The source code isn't published.

@@ -11,10 +11,10 @@ Everything here works with m3-local alone. M3 source code is an optional extra. 
 
 ## 0. If the m3-local tools are missing
 
-If you can't see `list_tenants` and the other tools, the m3-local server isn't running. Don't switch to another M3 server, and don't read `.ionapi` files to call M3 another way. Instead, tell the user to:
-1. Run `node --version` in a terminal. It must be 18 or later; 20 or later (LTS) is recommended. If Node is missing, install it with `winget install OpenJS.NodeJS.LTS` or from https://nodejs.org, then open a new terminal.
-2. Restart Claude Code, or open `/mcp`, choose m3-local and pick Reconnect.
-3. If it still fails, run the server by hand to see the real error. The file is under `%USERPROFILE%\.claude\plugins\cache\inform3-clientconnect\m3-local\<version>\server\m3-local.mjs`, so run `node "<that path>"`. It should print `m3-local <version> ready` and wait; press Ctrl+C to stop it. If the file is missing, reinstall the plugin. If it keeps disappearing, antivirus may be removing it.
+If you can't see `list_tenants` and the other tools, the m3-local server isn't running. Don't switch to another M3 server, and don't read `.ionapi` files to call M3 another way. The user doesn't need to install Node.js: if the computer has no Node.js 20 or later, m3-local downloads its own copy the first time it starts. Tell the user to:
+1. Wait a minute if this is the first start (the download is about 35 MB), then open `/mcp`, choose m3-local and pick Reconnect. In the desktop app, quit it completely and open it again. An interrupted download continues where it stopped.
+2. If it still fails, look at the error shown for m3-local in `/mcp`. If the Node.js download is blocked (proxy, firewall), they can install Node.js 20 or later themselves (`winget install OpenJS.NodeJS.LTS` or https://nodejs.org) and restart Claude, or set the environment variable `M3_NODE` to the full path of a node executable.
+3. If m3-local's files keep disappearing, antivirus may be removing them.
 
 A sign-in prompt for some other MCP server has nothing to do with m3-local. m3-local never needs a sign-in.
 
@@ -41,7 +41,8 @@ If a call fails with a network message (can't reach the host, SSL interception, 
 
 `isProduction: true` covers PRD and UNKNOWN. You don't ask for permission and there's no flag to pass: the m3-local server itself opens an approval popup for the user before a call reaches a production tenant. It shows the tenant and the exact request. One yes covers that tenant until the user's next message, so the first production call in each message may wait while the user answers.
 - If a call comes back declined, unanswered, or "no popup could be shown", stop. Tell the user, and don't retry, switch to another tenant, or look for another route to the data. They can allow it in their next message.
-- Before the first production call, say in one line what you're about to read, so the popup isn't a surprise.
+- Before the first production call, say in one line what you're about to read, so the popup isn't a surprise. In the desktop app it's a system dialog that can open behind other windows, so mention the taskbar if the user seems to be waiting.
+- Never call `m3_message_started`. Only the plugin's hook calls it, and the server ignores calls from Claude.
 - Never change a tenant's `environment`, or add, rename or repoint aliases in `tenants.json`, to get around the popup. Do it only when the user explicitly asks, and tell them that a tenant once seen as production keeps asking until Claude Code restarts.
 - On production, keep `max_records` small and filter on key fields.
 
