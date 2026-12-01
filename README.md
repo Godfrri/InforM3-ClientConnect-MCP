@@ -2,6 +2,36 @@
 
 `m3-local` 0.4.1: a Claude Code plugin that lets Claude run **read-only** queries on your customers' Infor M3 data, using **your own** `.ionapi` files.
 
+## Quick start (Windows)
+
+Works with the Claude desktop app or the `claude` command. You don't need Node.js, Git or admin rights.
+
+**New install**
+
+1. Open **PowerShell** (Start menu → type `PowerShell`), paste this line and press Enter:
+
+   ```powershell
+   irm https://raw.githubusercontent.com/Godfrri/InforM3-ClientConnect-MCP/main/install.ps1 | iex
+   ```
+
+2. **Quit Claude completely and open it again.** For the desktop app, also quit it from the system tray if its icon is there.
+3. In a new chat, ask Claude: **"set up my M3 tenants"**. Have your Backend Service `.ionapi` files ready.
+
+**Already have m3-local? Update it**
+
+Run the same PowerShell line again, then restart Claude. Or, if you have the `claude` command:
+
+```powershell
+claude plugin marketplace update inform3-clientconnect
+claude plugin update m3-local@inform3-clientconnect
+```
+
+Then restart Claude. If you set `M3_PRD_PROMPT` for an older version, you can leave it.
+
+On macOS or Linux, or to see other ways to install, see [Install](#install).
+
+## What it installs
+
 It installs three things:
 
 - **The m3-local MCP server.** It runs on your own machine. Your `.ionapi` secrets stay there and are never sent to Claude.
@@ -161,6 +191,6 @@ Before Claude can read a production tenant (PRD, or a tenant whose environment c
 /plugin uninstall m3-local@inform3-clientconnect
 ```
 
-In the desktop app, use **+ → Plugins → Manage plugins**. If you installed with the one-line installer, running it again also updates m3-local. To remove it by hand, delete the two entries the installer added from `settings.json`, and the folder `%LOCALAPPDATA%\m3-local` (m3-local's own Node.js, and the plugin files if the installer downloaded them).
+Or run the one-line installer from [Quick start](#quick-start-windows) again: it also updates m3-local. In the desktop app, you can manage plugins under **+ → Plugins → Manage plugins**. To remove it by hand, delete the two entries the installer added from `settings.json`, and the folder `%LOCALAPPDATA%\m3-local` (m3-local's own Node.js, and the plugin files if the installer downloaded them).
 
 The server is distributed in compiled form only. The source code isn't published.
