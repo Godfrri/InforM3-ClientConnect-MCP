@@ -1,6 +1,6 @@
 # Infor M3 tools for Claude Code
 
-`m3-local` 0.5.0: a Claude Code plugin that lets Claude run **read-only** queries on your customers' Infor M3 data, using **your own** `.ionapi` files.
+`m3-local` 0.6.0: a Claude Code plugin that lets Claude run **read-only** queries on your customers' Infor M3 data, using **your own** `.ionapi` files.
 
 ## Quick start (Windows)
 
@@ -45,8 +45,9 @@ It installs three things:
 | `m3_fields` | Lists the fields of a table (`EXPORTMI/LstFields`). |
 | `m3_indexes` | Lists a table's indexes and their key fields (`MRS001MI/LstLogicalFiles`). |
 | `m3_select` | Runs a checked `EXPORTMI/Select` query and returns rows as JSON (up to 10,000 rows). |
+| `m3_export` | Runs the same kind of query and saves the rows to an Excel file in your Downloads folder (up to 10,000 rows). |
 
-Nothing can write to M3. The server only calls `EXPORTMI` `Select`, `LstFields` and `GetCurrentUser`, plus `MRS001MI` `LstLogicalFiles`.
+Nothing can write to M3. The server only calls `EXPORTMI` `Select`, `LstFields` and `GetCurrentUser`, plus `MRS001MI` `LstLogicalFiles`. The only file it writes is the Excel file you ask for. Ask for "a list in Excel" and it lands in Downloads, named after the tenant, table and time. To save somewhere else, set the `M3_EXPORT_DIR` environment variable to a folder.
 
 ## Requirements
 

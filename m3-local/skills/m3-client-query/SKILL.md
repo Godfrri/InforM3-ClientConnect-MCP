@@ -1,12 +1,12 @@
 ---
 name: m3-client-query
-description: Query a customer's Infor M3 data through the local m3-local MCP server (EXPORTMI/Select, read-only) using the user's own .ionapi tenant files. Use when the user asks to look up, find, count or check data in a specific customer's M3 environment (e.g. "on ACME TST, which items have no planner?", "how many open orders does ACME PRD have?"), or asks which M3 tenants are available locally.
+description: Query a customer's Infor M3 data through the local m3-local MCP server (EXPORTMI/Select, read-only) using the user's own .ionapi tenant files. Use when the user asks to look up, find, count, list, export or check data in a specific customer's M3 environment (e.g. "on ACME TST, which items have no planner?", "how many open orders does ACME PRD have?", "give me all customers in ACME PRD in Excel"), or asks which M3 tenants are available locally.
 ---
 
 # M3 client query (local, EXPORTMI)
 
-Tools come from the `m3-local` MCP server: `list_tenants`, `check_tenant`, `m3_fields`, `m3_indexes`, `m3_select`.
-They only read: data through `EXPORTMI`, and index definitions through `MRS001MI/LstLogicalFiles`. The server holds the credentials. Never try to open `.ionapi` files yourself.
+Tools come from the `m3-local` MCP server: `list_tenants`, `check_tenant`, `m3_fields`, `m3_indexes`, `m3_select`, `m3_export`.
+They only read M3: data through `EXPORTMI`, and index definitions through `MRS001MI/LstLogicalFiles`. `m3_export` also saves the rows to an Excel file in the user's Downloads folder (section 9). The server holds the credentials. Never try to open `.ionapi` files yourself.
 Everything here works with m3-local alone. M3 source code is an optional extra. It can come from a source-code tool, or from a local export of the M3 source: a folder tree such as `MVX/pgm/OIS300.java`, in the current project or wherever the user points you. Use it when it's there, and skip it without comment when it isn't.
 
 ## 0. If the m3-local tools are missing
@@ -80,7 +80,7 @@ If a call fails with a network message (can't reach the host, SSL interception, 
   - Pick an index whose first key is `xxCONO`. A few start with another field, such as `MBLMTS` in MITBAL11. Skip those.
   - Use full 6-character field names (`MMITNO`, not `ITNO`).
   - Use one on big tables whenever your filter matches an index.
-- Rows are capped by `max_records` (default 100, max 10,000). If `truncated` is true, say so. Then narrow the filter, or use `count(*)` for totals.
+- Rows are capped by `max_records` (default 100, max 10,000). If `truncated` is true, say so. Then narrow the filter, use `count(*)` for totals, or `m3_export` when the user wants the whole list (section 9).
 - Rows the service user isn't authorized for (division, facility, warehouse) are silently left out of a select. Mention this if totals look low.
 
 Examples:
@@ -158,3 +158,11 @@ Field names = prefix + 4-char field, e.g. `OAORNO` (order number in OOHEAD), `OB
 ## 8. Data handling
 
 Query results are sent to Claude. Fetch only what the question needs: name the fields, filter, and keep `max_records` small. Avoid personal data (names, addresses, bank details) unless the user asks for it.
+
+## 9. Lists and Excel files
+
+When the user wants a list, a spreadsheet, an Excel file, "all" of something, or more than about 100 rows, use `m3_export` instead of `m3_select`. Never build the file yourself with Python, a script or another tool.
+- Same query rules, tenant choice and production approval as `m3_select`. `count(*)` isn't allowed; use `m3_select` for counts. Run a `count(*)` first if the list could be over 10,000 rows.
+- Name the fields the user will want to read (number, name, status...) rather than `*`. Pass `file_name` when a plain name helps (e.g. `Open orders May`). Otherwise the file is called `<tenant> <table> <date> <time>.xlsx`.
+- The server writes the `.xlsx` into the user's Downloads folder (or `M3_EXPORT_DIR`) and never overwrites a file. The rows don't come back to you: you get `file`, `rowCount`, `truncated`, `columns` and a `preview` of the first 5 rows.
+- Reply with the full file path as a link, the row count, and what the file holds. If `truncated` is true or there's a `note`, pass it on. To summarise the list (totals by status, by country), run `count(*)` queries; don't fetch the rows again with `m3_select`.

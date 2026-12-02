@@ -14,7 +14,7 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "mcp__plugin_m3-local_m3-local__(check_tenant|m3_fields|m3_indexes|m3_select)",
+        "matcher": "mcp__plugin_m3-local_m3-local__(check_tenant|m3_fields|m3_indexes|m3_select|m3_export)",
         "hooks": [
           {
             "type": "mcp_tool",
