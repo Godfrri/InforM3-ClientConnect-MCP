@@ -1,6 +1,6 @@
 # Infor M3 tools for Claude Code
 
-`m3-local` 0.6.0: a Claude Code plugin that lets Claude run **read-only** queries on your customers' Infor M3 data, using **your own** `.ionapi` files.
+`m3-local` 0.7.0: a Claude Code plugin that lets Claude run **read-only** queries on your customers' Infor M3 data, using **your own** `.ionapi` files.
 
 ## Quick start (Windows)
 
@@ -47,7 +47,26 @@ It installs three things:
 | `m3_select` | Runs a checked `EXPORTMI/Select` query and returns rows as JSON (up to 10,000 rows). |
 | `m3_export` | Runs the same kind of query and saves the rows to an Excel file in your Downloads folder (up to 10,000 rows). |
 
-Nothing can write to M3. The server only calls `EXPORTMI` `Select`, `LstFields` and `GetCurrentUser`, plus `MRS001MI` `LstLogicalFiles`. The only file it writes is the Excel file you ask for. Ask for "a list in Excel" and it lands in Downloads, named after the tenant, table and time. To save somewhere else, set the `M3_EXPORT_DIR` environment variable to a folder.
+Nothing can write to M3. The server only calls `EXPORTMI` `Select`, `LstFields` and `GetCurrentUser`, plus `MRS001MI` `LstLogicalFiles`. Ask for "a list in Excel" and the file lands in Downloads, named after the tenant, table and time. To save somewhere else, set the `M3_EXPORT_DIR` environment variable to a folder. Apart from that file, it writes only the search index for M3 source code, if you have the source (below).
+
+### M3 source code (optional)
+
+If you have a copy of the M3 Business Engine source exported from M3 Metadata Publisher, m3-local can search it. The copy is a folder holding `source/` (files such as `source/MVX/pgm/OIS300.java`) and `metadata/` (the MDP listings). Claude then checks how M3 behaves in the code, and cites the file and line, rather than answering from memory. Add the folder to `tenants.json`, next to `"tenants"`:
+
+```json
+{ "source": "C:/M3/mdp-export", "tenants": { } }
+```
+
+Or set the environment variable `M3_SOURCE_DIR` to the folder. Four more tools then work:
+
+| Tool | What it does |
+|---|---|
+| `m3_source_find` | Finds programs and tables by name or by words of their description. |
+| `m3_source_search` | Searches the source text, like grep. |
+| `m3_source_read` | Shows a program's overview (tables it changes, methods, Infor's fix history), then its code. |
+| `m3_source_table_use` | Lists the programs that read or change a table, or set one of its fields. |
+
+m3-local builds an index of the source in the background when it starts (about half a minute, the first time and after the source changes) and keeps it in `%LOCALAPPDATA%\m3-local\source-index`. Without the source, these tools only explain how to add it. The rest of m3-local works the same either way.
 
 ## Requirements
 

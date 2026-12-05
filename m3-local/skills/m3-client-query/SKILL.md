@@ -1,13 +1,13 @@
 ---
 name: m3-client-query
-description: Query a customer's Infor M3 data through the local m3-local MCP server (EXPORTMI/Select, read-only) using the user's own .ionapi tenant files. Use when the user asks to look up, find, count, list, export or check data in a specific customer's M3 environment (e.g. "on ACME TST, which items have no planner?", "how many open orders does ACME PRD have?", "give me all customers in ACME PRD in Excel"), or asks which M3 tenants are available locally.
+description: Query a customer's Infor M3 data through the local m3-local MCP server (EXPORTMI/Select, read-only) using the user's own .ionapi tenant files. Use when the user asks to look up, find, count, list, export or check data in a specific customer's M3 environment (e.g. "on ACME TST, which items have no planner?", "how many open orders does ACME PRD have?", "give me all customers in ACME PRD in Excel"), or asks which M3 tenants are available locally. Also use when the user asks how or why M3 behaves: what a program does, which program sets a field or status, why an order or transaction ended up the way it did.
 ---
 
 # M3 client query (local, EXPORTMI)
 
-Tools come from the `m3-local` MCP server: `list_tenants`, `check_tenant`, `m3_fields`, `m3_indexes`, `m3_select`, `m3_export`.
+Tools come from the `m3-local` MCP server: `list_tenants`, `check_tenant`, `m3_fields`, `m3_indexes`, `m3_select`, `m3_export`, and for M3 source code `m3_source_find`, `m3_source_search`, `m3_source_read`, `m3_source_table_use`.
 They only read M3: data through `EXPORTMI`, and index definitions through `MRS001MI/LstLogicalFiles`. `m3_export` also saves the rows to an Excel file in the user's Downloads folder (section 9). The server holds the credentials. Never try to open `.ionapi` files yourself.
-Everything here works with m3-local alone. M3 source code is an optional extra. It can come from a source-code tool, or from a local export of the M3 source: a folder tree such as `MVX/pgm/OIS300.java`, in the current project or wherever the user points you. Use it when it's there, and skip it without comment when it isn't.
+Everything here works with m3-local alone. M3 source code is an optional extra. The `m3_source_*` tools read the M3 Business Engine source export when there is one on this machine, and answer "No M3 source export" when there isn't. Another M3 source-code tool (an MCP server with M3 source) may be connected too. Use whichever is there (section 10), and skip source without comment when neither is.
 
 ## 0. If the m3-local tools are missing
 
@@ -50,11 +50,8 @@ If a call fails with a network message (can't reach the host, SSL interception, 
 
 - Know the table? Run `m3_fields(tenant, table)` to get exact field names (6 chars: 2-char prefix + 4-char name, e.g. `MMITNO`).
 - Need an index? Run `m3_indexes(tenant, table)`. It lists every index (e.g. `MITTRA00`) with its key fields in order. See the index suffix rules in section 4.
-- Not sure which table holds the data? Start from the common tables in section 7 and confirm with `m3_fields`. If M3 source is available, use it to find the table. That means a source-code tool (for example one with `m3_table_impact`, `m3_search_source` or `m3_program_info`) or a local export (search it for `getMDB("<TABLE>"`).
-- Asked *why* M3 behaved a certain way? m3-local shows what the data says, not what the code does.
-  - If M3 source is available, check the data against it. Find the program, read only the lines that matter, and cite program and line.
-  - Say the source may be a different M3 version from the customer's.
-  - Without source, give the data-based explanation and say it hasn't been checked against M3 source.
+- Not sure which table holds the data? Start from the common tables in section 7 and confirm with `m3_fields`. If M3 source is available, use it to find the table: `m3_source_find` with words of its description (`kind: table`), or a source-code tool (for example one with `m3_table_impact` or `m3_search_source`).
+- Asked *why* M3 behaved a certain way? The data tools show what the data says, not what the code does. Check the code too (section 10). Without source, give the data-based explanation and say it hasn't been checked against M3 source.
 - Company: EXPORTMI uses the API session's company, **not** the where clause. To query another company, pass `company` (CONO) and, if needed, `division`. `check_tenant` shows the session's default company (`company`); the default division isn't readable through EXPORTMI.
 
 ## 4. Write the query (EXPORTMI rules)
@@ -166,3 +163,23 @@ When the user wants a list, a spreadsheet, an Excel file, "all" of something, or
 - Name the fields the user will want to read (number, name, status...) rather than `*`. Pass `file_name` when a plain name helps (e.g. `Open orders May`). Otherwise the file is called `<tenant> <table> <date> <time>.xlsx`.
 - The server writes the `.xlsx` into the user's Downloads folder (or `M3_EXPORT_DIR`) and never overwrites a file. The rows don't come back to you: you get `file`, `rowCount`, `truncated`, `columns` and a `preview` of the first 5 rows.
 - Reply with the full file path as a link, the row count, and what the file holds. If `truncated` is true or there's a `note`, pass it on. To summarise the list (totals by status, by country), run `count(*)` queries; don't fetch the rows again with `m3_select`.
+
+## 10. M3 source code
+
+The `m3_source_*` tools read the M3 source export on this machine. They need no tenant and no production approval, and send nothing to M3. They show what the code does. For a "why" question, combine them with the data tools, which show what the data says.
+
+| Question | Call |
+|---|---|
+| Does a program or table exist? What is it? Which program does a task? | `m3_source_find` with a name or words of a description. Infor abbreviates order types: CO, PO, MO, DO. |
+| What does a program do? Which tables does it change? | `m3_source_read(name)` for the overview, then `method` or `start_line`/`end_line` for the code |
+| What sets field F of table T (e.g. an order status)? | `m3_source_table_use(table, field)` |
+| Who calls a program or class? Where is a message raised? | `m3_source_search`, e.g. `"OIS100"` with the quotes, a class name, a message id |
+
+- Name a program, table or method only after a tool has shown it to you. If `m3_source_find` doesn't find it, say so rather than guess a similar name.
+- Cite the file and line for each statement about behaviour, e.g. `MVX/pgm/OIS100.java:10304`. Quote only the lines you need: the source is Infor-confidential.
+- A field can also change inside a called program (a Fnc or MI class) or through a whole-record copy (`setRecord`). If `m3_source_table_use` shows no setter where you expect one, follow the callers with `m3_source_search`.
+- The overview's `modifications` list Infor's fixes and enhancements with dates (yymmdd). Check them when a behaviour looks like a known defect.
+- The export is one M3 version (`m3Version`, e.g. M3BE_16.0_ALL). Say so when the customer may run another version, or has their own modifications.
+- `MVX` is the base code. MSE, MPT and the other components hold country versions of some files. Read the base unless the customer runs that country's version.
+- If another M3 source-code tool is also connected, either can answer. When one says a program doesn't exist, check the other.
+- m3-local builds the search index in the background when it starts (about half a minute, the first time and after the export changes). A source call made before it is ready waits for it; later calls are fast.
