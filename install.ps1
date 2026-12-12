@@ -279,7 +279,7 @@
   # 6. The license key: asked once, only in an interactive session and only if there is none yet. The relay reads the
   # key from M3_LICENSE_KEY, then license.txt next to tenants.json, then "license" in tenants.json, and so does this
   # check. Saved to license.txt; tenants.json is never touched.
-  # A key is m3l_ and 32 letters or digits; a mistyped one is asked for once more, then not saved.
+  # A key is 32 capital letters or digits (or the older m3l_ and 32 letters or digits); a mistyped one is asked for once more, then not saved.
   function Get-M3LicenseSource([string]$tenantsFile) {
     if ($env:M3_LICENSE_KEY -and $env:M3_LICENSE_KEY.Trim()) { return 'M3_LICENSE_KEY' }
     $txt = Join-Path (Split-Path $tenantsFile) 'license.txt'
@@ -292,7 +292,7 @@
     }
     return $null
   }
-  function Test-M3LicenseKey([string]$key) { return [bool]($key -and $key.Trim() -cmatch '^m3l_[A-Za-z0-9]{32}$') }
+  function Test-M3LicenseKey([string]$key) { return [bool]($key -and $key.Trim() -cmatch '^(?:m3l_[A-Za-z0-9]{32}|[A-Z0-9]{32})$') }
   function Read-M3LicenseKey([string]$prompt) {
     $secure = Read-Host $prompt -AsSecureString
     $bstr = [System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
@@ -308,7 +308,7 @@
       Say ''
       $licenseKey = Read-M3LicenseKey 'License key for m3-local (ask Godfrri; press Enter to skip) '
       if ($licenseKey -and $licenseKey.Trim() -and -not (Test-M3LicenseKey $licenseKey)) {
-        Say 'That is not an m3-local license key: it starts with m3l_ and has 32 letters or digits after that.' 'Yellow'
+        Say 'That is not an m3-local license key: it has 32 capital letters or digits.' 'Yellow'
         $licenseKey = Read-M3LicenseKey 'Try again (press Enter to skip) '
         if ($licenseKey -and $licenseKey.Trim() -and -not (Test-M3LicenseKey $licenseKey)) {
           Say 'Still not a license key, so nothing was saved. Run the installer again when you have the key.' 'Yellow'

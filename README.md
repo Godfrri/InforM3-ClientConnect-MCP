@@ -1,6 +1,6 @@
 # Infor M3 tools for Claude Code
 
-`m3-local` 0.11.0: a Claude Code plugin that lets Claude run **read-only** queries on your customers' Infor M3 data, using **your own** `.ionapi` files.
+`m3-local` 0.11.1: a Claude Code plugin that lets Claude run **read-only** queries on your customers' Infor M3 data, using **your own** `.ionapi` files.
 
 ## Quick start (Windows)
 
@@ -271,7 +271,7 @@ Before Claude can read a production tenant (PRD, or a tenant whose environment c
 | "HTTPS … is being intercepted" / `SELF_SIGNED_CERT_IN_CHAIN` | Your network inspects SSL. m3-local's own copy of Node.js already trusts the Windows and macOS certificate stores. With your own Node.js, ask IT for the root certificate, set the user environment variable `NODE_EXTRA_CA_CERTS` to its `.pem` path, then restart Claude Code. |
 | "Can't reach …" / `ENOTFOUND` | Check the internet connection, VPN and proxy. |
 | "The m3-local service couldn't reach …" | The service in Google Cloud couldn't reach that tenant. Some tenants only accept calls from known IP addresses or a VPN: tell Godfrri. |
-| "No m3-local license key was provided" | Ask Godfrri for a key. Put it in `%USERPROFILE%\.m3-tenants\license.txt` (one line), or run the install line again and enter it when asked. Then restart Claude. A key starts with `m3l_`. |
+| "No m3-local license key was provided" | Ask Godfrri for a key. Put it in `%USERPROFILE%\.m3-tenants\license.txt` (one line), or run the install line again and enter it when asked. Then restart Claude. A key is 32 capital letters and digits. |
 | "not in the expected format", "not recognised", "disabled" or "expired" | Ask Godfrri for a new key. Open `%USERPROFILE%\.m3-tenants\license.txt` (in Notepad), replace the old key with the new one, and save. m3-local uses it from the next call. (Running the install line again doesn't ask for a key once there is one.) |
 | m3-local is still an old version | A new version arrives during a session and is used from the next start: quit Claude completely and open it again. If it's still old, run the install line again and read what it says, then restart Claude. See [Updates](#quick-start-windows). |
 | "m3-local's server can't be reached" | Check the internet connection. If your network blocks `*.run.app` addresses or inspects HTTPS, ask IT to allow `*.run.app`. |

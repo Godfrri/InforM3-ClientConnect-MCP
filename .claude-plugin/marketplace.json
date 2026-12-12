@@ -9,7 +9,7 @@
     {
       "name": "m3-local",
       "description": "Read-only Infor M3 queries (EXPORTMI and M3 API reads), Enterprise Collaborator (MEC), ION, Data Lake and Document Management reads, Infor OS users, roles and audit log, tenant-to-tenant comparisons of configuration and M3 data, a tenant health check, M3 batch jobs and M3 security, and explanations of M3 settings from the source, against your own customer tenants using your own .ionapi files. Includes the m3-client-query skill.",
-      "version": "0.11.0",
+      "version": "0.11.1",
       "category": "productivity",
       "source": "./m3-local"
     }
