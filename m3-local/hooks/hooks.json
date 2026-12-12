@@ -1,0 +1,36 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "plugin:m3-local:m3-local",
+            "tool": "m3_message_started",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "mcp__plugin_m3-local_m3-local__(check_tenant|m3_fields|m3_indexes|m3_select|m3_export|m3_api_[a-z_]+|iec_[a-z_]+|ion_[a-z_]+|datalake_[a-z_]+|idm_[a-z_]+|os_[a-z_]+|gateway_[a-z_]+|compare_[a-z0-9_]+|m3_setting_explain|m3_jobs|m3_security|tenant_health)",
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "plugin:m3-local:m3-local",
+            "tool": "m3_permission_check",
+            "input": {
+              "tool_use_id": "${tool_use_id}",
+              "tool_name": "${tool_name}",
+              "tool_input": "${tool_input}",
+              "permission_mode": "${permission_mode}"
+            },
+            "timeout": 30,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ]
+  }
+}
