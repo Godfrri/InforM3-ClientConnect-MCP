@@ -246,7 +246,7 @@ Recipes:
 - "Is anything broken?": `tenant_health` first. Each part reports counts and examples, not a verdict; a part that says `error` couldn't be read, the others still answer. Then drill into what it shows.
 - "Why is PRD different?": `compare_m3` for M3 configuration rows, `compare_config` for flows, mappings and scripts. Put the production tenant first; both tenants go through the production approval.
 - "What does this setting do?": `m3_setting_explain` for the record, then `m3_source_read` on a program it names to see how the value is used.
-- "Did the job run?": `m3_jobs` `submitted` with `since`, or `scheduled` for the latest outcome, then `log` for a failed job. Times are M3 server time, for one company: the service user's default company unless `company` is given (also for `tenant_health`'s M3 jobs part).
+- "Did the job run?": `m3_jobs` `submitted` with `since`, or `scheduled` for the outcome of each schedule's last run (`possibleOutcomes` when M3 can't tell which of several schedules queued a job), then `log` for a failed job. Times are M3 server time, for one company: the service user's default company unless `company` is given (also for `tenant_health`'s M3 jobs part).
 - "Who can run X?": `m3_security` `program` with the program code; power users can run everything without a record.
 - `excel: true` on `iec_messages`, `ion_errors`, `ion_tracking`, `os_audit`, `os_users` (find) and `m3_jobs` saves long lists to Excel like `m3_export`.
 

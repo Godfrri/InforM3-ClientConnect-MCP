@@ -1,6 +1,6 @@
 # Infor M3 tools for Claude Code
 
-`m3-local` 0.11.3: a Claude Code plugin that lets Claude run **read-only** queries on your customers' Infor M3 data, using **your own** `.ionapi` files.
+`m3-local` 0.11.4: a Claude Code plugin that lets Claude run **read-only** queries on your customers' Infor M3 data, using **your own** `.ionapi` files.
 
 ## Quick start (Windows)
 
