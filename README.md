@@ -1,6 +1,6 @@
 # Infor M3 tools for Claude Code
 
-`m3-local` 0.11.4: a Claude Code plugin that lets Claude run **read-only** queries on your customers' Infor M3 data, using **your own** `.ionapi` files.
+`m3-local` 0.11.5: a Claude Code plugin that lets Claude run **read-only** queries on your customers' Infor M3 data, using **your own** `.ionapi` files.
 
 ## Quick start (Windows)
 
@@ -18,6 +18,8 @@ Works with the Claude desktop app or the `claude` command. You don't need Node.j
 3. In a new chat, ask Claude: **"set up my M3 tenants"**. Have your Backend Service `.ionapi` files ready.
 
 m3-local needs a **license key**. The installer asks for it once (ask Godfrri for yours) and saves it in `%USERPROFILE%\.m3-tenants\license.txt`. If you skipped it, put the key in that file (one line), then restart Claude. The key stays on your computer. m3-local looks for the key in the environment variable `M3_LICENSE_KEY` first, then in `license.txt`, then in a `"license"` entry in `tenants.json` (older setups), so a new key in `license.txt` always takes effect.
+
+A key belongs to one person: the Claude account that uses it first. After that it works only for that Claude account, on any PC where you're signed in to Claude with it. A colleague needs their own key. There's nothing to set up: m3-local finds the Claude account you're signed in with.
 
 **Updates**
 
@@ -248,7 +250,7 @@ Before Claude can read a production tenant (PRD, or a tenant whose environment c
 
 ## Security
 
-- **Where your data goes.** Tool calls, short-lived Infor tokens and the customer M3 data they return pass through the m3-local service in Google Cloud (London, `europe-west2`). Nothing is stored or logged there: the service keeps no tokens, results or files after the call, and its logs record only the kind of request, its status and the time taken (Google Cloud's own request log also records your IP address). Your `.ionapi` files and their secrets stay on your PC.
+- **Where your data goes.** Tool calls, short-lived Infor tokens and the customer M3 data they return pass through the m3-local service in Google Cloud (London, `europe-west2`). Nothing of your data is stored or logged there: the service keeps no tokens, results or files after the call, and its logs record only the kind of request, its status and the time taken (Google Cloud's own request log also records your IP address). Your `.ionapi` files and their secrets stay on your PC. To tie your license key to you, the service saves your Claude account's ID and a name with the key, where only Godfrri sees them. The name is your name or e-mail address as Claude knows it, or else your computer's user name and computer name.
 - Keep `.ionapi` files private, and out of git and shared folders.
 - To stop Claude's own file tools from reading them, add these deny rules to `%USERPROFILE%\.claude\settings.json`:
   ```json
@@ -274,6 +276,9 @@ Before Claude can read a production tenant (PRD, or a tenant whose environment c
 | "Can't reach …" / `ENOTFOUND` | Check the internet connection, VPN and proxy. |
 | "The m3-local service couldn't reach …" | The service in Google Cloud couldn't reach that tenant. Some tenants only accept calls from known IP addresses or a VPN: tell Godfrri. |
 | "No m3-local license key was provided" | Ask Godfrri for a key. Put it in `%USERPROFILE%\.m3-tenants\license.txt` (one line), or run the install line again and enter it when asked. Then restart Claude. A key is 32 capital letters and digits. |
+| "in use by another Claude account" | The key already belongs to someone else's Claude account (or to an account you used before). Ask Godfrri for your own key, or, if you changed Claude accounts, ask him to free the key. |
+| "couldn't find which Claude account you're signed in with" | Sign in to Claude (the app, or `claude` in a terminal), then try again. |
+| "which this version of m3-local can't check" | Update m3-local: run the install line again, then restart Claude. |
 | "not in the expected format", "not recognised", "disabled" or "expired" | Ask Godfrri for a new key. Open `%USERPROFILE%\.m3-tenants\license.txt` (in Notepad), replace the old key with the new one, and save. m3-local uses it from the next call. (Running the install line again doesn't ask for a key once there is one.) |
 | m3-local is still an old version | A new version arrives during a session and is used from the next start: quit Claude completely and open it again. If it's still old, run the install line again and read what it says, then restart Claude. See [Updates](#quick-start-windows). |
 | "m3-local's server can't be reached" | Check the internet connection. If your network blocks `*.run.app` addresses or inspects HTTPS, ask IT to allow `*.run.app`. |
