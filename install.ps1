@@ -9,6 +9,7 @@
 # With Git, it also turns on Claude Code's auto-update for this marketplace, so later versions arrive by themselves.
 # Run again, it updates m3-local at once: if Claude Code's copy is older than the newest on GitHub, it clears that
 # copy (backing up Claude Code's plugin record first), and Claude Code installs the newest version at its next start.
+# It also deletes the copies of m3-local from before 0.11.0 that Claude Code keeps in its plugins folder.
 & {
   $ErrorActionPreference = 'Stop'
   $marketplace = 'inform3-clientconnect'
@@ -274,6 +275,70 @@
       Say "m3-local was not updated ($($_.Exception.Message))." 'Yellow'
       Say 'Quit Claude completely (also from the system tray), then run the installer again.' 'Yellow'
     }
+  }
+
+  # 5b. Remove every copy of m3-local from before 0.11.0, with or without Git. Those builds held the tool code itself;
+  # since 0.11.0 the tools run on the m3-local service. Claude Code keeps each version it installed in
+  # <plugins>\cache\inform3-clientconnect\m3-local\<version> and unpacks each server bundle into <plugins>\mcpb\, and
+  # removes old ones only after days or weeks. A copy in use (Claude still running) can't be moved and is left as it
+  # is: the next run of the installer, after Claude is quit, removes it. Newer copies and other plugins are not touched.
+  function Remove-M3OldCopies([string]$pluginsRoot) {
+    $result = [PSCustomObject]@{ Removed = 0; Busy = 0 }
+    if (-not $pluginsRoot -or -not (Test-Path -LiteralPath $pluginsRoot -PathType Container)) { return $result }
+    $first = [version]'0.11.0'
+    $isOld = {
+      param($text)
+      $v = $null
+      return ($text -is [string]) -and [version]::TryParse($text, [ref]$v) -and $v -lt $first
+    }
+    # Leftovers of an earlier run whose delete didn't finish.
+    Get-ChildItem -LiteralPath $pluginsRoot -Directory -Force -Filter '.m3-local-old-copy-*' -ErrorAction SilentlyContinue |
+      ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue }
+    $old = New-Object System.Collections.Generic.List[string]
+    $versions = Join-Path $pluginsRoot 'cache\inform3-clientconnect\m3-local'
+    if (Test-Path -LiteralPath $versions -PathType Container) {
+      Get-ChildItem -LiteralPath $versions -Directory -Force | Where-Object { & $isOld $_.Name } | ForEach-Object { $old.Add($_.FullName) }
+    }
+    $bundles = Join-Path $pluginsRoot 'mcpb'
+    if (Test-Path -LiteralPath $bundles -PathType Container) {
+      foreach ($dir in Get-ChildItem -LiteralPath $bundles -Directory -Force) {
+        # The bundle's manifest.json, at the top of its folder or one folder down.
+        $manifests = @(Join-Path $dir.FullName 'manifest.json') +
+          @(Get-ChildItem -LiteralPath $dir.FullName -Directory -Force -ErrorAction SilentlyContinue | ForEach-Object { Join-Path $_.FullName 'manifest.json' })
+        foreach ($manifest in $manifests) {
+          if (-not (Test-Path -LiteralPath $manifest -PathType Leaf)) { continue }
+          try {
+            $m = [System.IO.File]::ReadAllText($manifest).TrimStart([char]0xFEFF) | ConvertFrom-Json
+            if ($m.name -eq 'm3-local' -and (& $isOld $m.version)) { $old.Add($dir.FullName); break }
+          } catch { }
+        }
+      }
+    }
+    $i = 0
+    foreach ($folder in $old) {
+      # Moved aside first: a folder in use can't be moved, and then it is left whole rather than half deleted.
+      $i++
+      $aside = Join-Path $pluginsRoot ".m3-local-old-copy-$(Get-Date -Format 'yyyyMMddHHmmss')-$PID-$i"
+      try {
+        Move-Item -LiteralPath $folder -Destination $aside -ErrorAction Stop
+      } catch {
+        $result.Busy++
+        continue
+      }
+      Remove-Item -LiteralPath $aside -Recurse -Force -ErrorAction SilentlyContinue
+      $result.Removed++
+    }
+    return $result
+  }
+  try {
+    $oldCopies = Remove-M3OldCopies $(if ($env:CLAUDE_CODE_PLUGIN_CACHE_DIR) { $env:CLAUDE_CODE_PLUGIN_CACHE_DIR } else { Join-Path $configDir 'plugins' })
+    if ($oldCopies.Removed) { Say "Removed $($oldCopies.Removed) old cop$(if ($oldCopies.Removed -eq 1) { 'y' } else { 'ies' }) of m3-local (from before 0.11.0)." 'Green' }
+    if ($oldCopies.Busy) {
+      Say "$($oldCopies.Busy) old cop$(if ($oldCopies.Busy -eq 1) { 'y' } else { 'ies' }) of m3-local could not be removed because Claude is using it." 'Yellow'
+      Say 'Quit Claude completely (also from the system tray), then run the installer again.' 'Yellow'
+    }
+  } catch {
+    Say "Old copies of m3-local were not removed ($($_.Exception.Message)). Quit Claude completely, then run the installer again." 'Yellow'
   }
 
   # 6. The license key: asked once, only in an interactive session and only if there is none yet. The relay reads the

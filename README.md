@@ -1,6 +1,6 @@
 # Infor M3 tools for Claude Code
 
-`m3-local` 0.11.2: a Claude Code plugin that lets Claude run **read-only** queries on your customers' Infor M3 data, using **your own** `.ionapi` files.
+`m3-local` 0.11.3: a Claude Code plugin that lets Claude run **read-only** queries on your customers' Infor M3 data, using **your own** `.ionapi` files.
 
 ## Quick start (Windows)
 
@@ -35,6 +35,8 @@ Versions before 0.11.0 came from an earlier copy of this repository, which Claud
 
    It says `Update: Claude Code had an older copy of m3-local…` when there is a newer version, or `m3-local is up to date.`
 2. **Quit Claude completely and open it again** (for the desktop app, also from the system tray). Claude installs the new version as it starts; m3-local's tools may take a minute to appear the first time.
+
+It also deletes the copies of versions before 0.11.0 that Claude keeps in its plugins folder (`Removed … old copies of m3-local`). If it says an old copy is in use, quit Claude completely (including from the system tray) and run the line again.
 
 Your tenants, `.ionapi` files and license key are not touched. If the line says it couldn't check GitHub, check the internet connection and run it again. If it says m3-local was not updated, quit Claude completely (including from the system tray) and run it again.
 
