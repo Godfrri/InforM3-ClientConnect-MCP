@@ -1,6 +1,6 @@
 # Infor M3 tools for Claude Code
 
-`m3-local` 0.11.1: a Claude Code plugin that lets Claude run **read-only** queries on your customers' Infor M3 data, using **your own** `.ionapi` files.
+`m3-local` 0.11.2: a Claude Code plugin that lets Claude run **read-only** queries on your customers' Infor M3 data, using **your own** `.ionapi` files.
 
 ## Quick start (Windows)
 
@@ -117,7 +117,7 @@ The service account needs read access to ION, the Data Lake and Document Managem
 
 ### M3 source code
 
-The m3-local service has a copy of the M3 Business Engine source (exported from M3 Metadata Publisher). Claude checks how M3 behaves in the code, and cites the file and line, rather than answering from memory. There's nothing to set up: your license key says whether these four tools are included. A `"source"` entry in `tenants.json` or an `M3_SOURCE_DIR` variable from an older version is ignored.
+The m3-local service has a copy of the M3 Business Engine source (exported from M3 Metadata Publisher). Claude checks how M3 behaves in the code, and cites the file and line, rather than answering from memory. There's nothing to set up: every valid license key includes these four tools. A `"source"` entry in `tenants.json` or an `M3_SOURCE_DIR` variable from an older version is ignored.
 
 | Tool | What it does |
 |---|---|
